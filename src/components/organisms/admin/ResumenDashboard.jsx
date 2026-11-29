@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useProductos } from "../../../context/ProductoContext";
-import categoriasData from "../../../data/categoriasData";
+import { useCategorias } from "../../../context/CategoriaContext";
 import TarjetaResumen from "../../molecules/admin/TarjetaResumen";
 import Descripcion from "../../atoms/Descripcion";
 
@@ -11,6 +11,7 @@ function ResumenDashboard({
   cargarPedidos
 }) {
   const { productosTodos } = useProductos();
+  const { totalCategorias } = useCategorias();
 
   const productosCriticos = productosTodos.filter(
     (producto) => Number(producto.stock) <= 5,
@@ -34,7 +35,7 @@ function ResumenDashboard({
     },
     {
       titulo: "Categorías",
-      valor: categoriasData.length,
+      valor: totalCategorias,
       descripcion: "Categorías disponibles en el catálogo",
     },
   ];
