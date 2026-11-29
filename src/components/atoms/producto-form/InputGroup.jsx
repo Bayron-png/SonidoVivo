@@ -10,6 +10,7 @@ const InputGroup = ({
   onChange,      // funcion del organismo que actualiza ese valor
   placeholder,
   required = false,
+  readOnly = false,
   min,
   validar = () => "",
   mostrarErrores = false
@@ -56,6 +57,7 @@ const InputGroup = ({
         onChange={handleValueChange}
         onBlur={() => setInteractuando(true)} 
         required={required}
+        readOnly={readOnly}
       />
 
       {mostrar && error && (

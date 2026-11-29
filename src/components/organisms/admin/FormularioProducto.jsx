@@ -4,7 +4,9 @@ import TextAreaGroup from "../../atoms/producto-form/TextAreaGroup";
 import ButtonAction from "../../atoms/botones/ButtonAction";
 import { useCategorias } from "../../../context/CategoriaContext";
 import {
+  validarIdProducto,
   validarNombreProducto,
+  validarMarca,
   validarModelo,
   validarCategoria,
   validarPrecio,
@@ -19,6 +21,7 @@ const FormularioProducto = ({
   onCancel,
   esEdicion = false,
   sinCambios = false,
+  procesando = false,
 }) => {
   const [intentoEnvio, setIntentoEnvio] = useState(false);
 
@@ -28,7 +31,9 @@ const FormularioProducto = ({
   const errorCategoria = validarCategoria(formData.categoriaSlug);
 
   const hayErrores =
+    validarIdProducto(formData.id) ||
     validarNombreProducto(formData.nombre) ||
+    validarMarca(formData.marca) ||
     validarModelo(formData.modelo) ||
     errorCategoria ||
     validarPrecio(formData.precio) ||
@@ -49,6 +54,36 @@ const FormularioProducto = ({
 
   return (
     <form id="formulario-producto" onSubmit={handleSubmit} noValidate>
+      <div className="row">
+        <div className="col-md-6">
+          <InputGroup
+            label="ID del producto"
+            id="id"
+            name="id"
+            value={formData.id}
+            onChange={onChange}
+            placeholder="Ej: GE006"
+            required
+            readOnly={esEdicion}
+            validar={validarIdProducto}
+            mostrarErrores={intentoEnvio}
+          />
+        </div>
+        <div className="col-md-6">
+          <InputGroup
+            label="Marca"
+            id="marca"
+            name="marca"
+            value={formData.marca}
+            onChange={onChange}
+            placeholder="Ej: Yamaha"
+            required
+            validar={validarMarca}
+            mostrarErrores={intentoEnvio}
+          />
+        </div>
+      </div>
+
       {/* Nombre */}
       <InputGroup
         label="Nombre del Producto"
@@ -151,6 +186,7 @@ const FormularioProducto = ({
             value={formData.imagen}
             onChange={onChange}
             placeholder="https://..."
+            required
             validar={validarImagen}
             mostrarErrores={intentoEnvio}
           />
@@ -175,8 +211,16 @@ const FormularioProducto = ({
           </ButtonAction>
         )}
 
-        <ButtonAction type="submit" variant="primary" disabled={sinCambios}>
-          {esEdicion ? "Guardar Cambios" : "Crear Producto"}
+        <ButtonAction
+          type="submit"
+          variant="primary"
+          disabled={sinCambios || procesando}
+        >
+          {procesando
+            ? "Guardando..."
+            : esEdicion
+              ? "Guardar Cambios"
+              : "Crear Producto"}
         </ButtonAction>
       </div>
     </form>

@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { useProductos } from "../../../context/ProductoContext";
+import { useCategorias } from "../../../context/CategoriaContext";
 import TablaProductos from "./TablaProductos";
 import FormularioProducto from "./FormularioProducto";
-import categoriasData from "../../../data/categoriasData";
 
 const estadoInicialFormulario = {
+  id: "",
   nombre: "",
+  marca: "",
   modelo: "",
   categoria: "",
   categoriaSlug: "",
@@ -25,6 +27,7 @@ const ListaAdmin = () => {
     editarProducto,
     eliminarProducto
   } = useProductos();
+  const { categorias } = useCategorias();
 
   const [modalFormulario, setModalFormulario] = useState(false);
   const [esEdicion, setEsEdicion] = useState(false);
@@ -35,6 +38,8 @@ const ListaAdmin = () => {
   // Modal de confirmación
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
   const [mensajeConfirmacion, setMensajeConfirmacion] = useState("");
+  const [errorAccion, setErrorAccion] = useState("");
+  const [procesando, setProcesando] = useState(false);
 
   const handleChangeForm = (e) => {
     const { name, value } = e.target;
@@ -75,16 +80,18 @@ const ListaAdmin = () => {
     setEsEdicion(true);
     setIdProductoEdicion(producto.id);
 
-  const datos = {
-    nombre: producto.nombre || producto.name || "",
-    modelo: producto.modelo || "",
-    categoria: producto.categoria || producto.category || "",
-    categoriaSlug: producto.categoriaSlug || "",
-    precio: producto.precio || producto.price || 0,
-    stock: producto.stock || 0,
-    imagen: producto.imagen || "",
-    descripcion: producto.descripcion || ""
-  };
+    const datos = {
+      id: producto.id,
+      nombre: producto.nombre || "",
+      marca: producto.marca || "",
+      modelo: producto.modelo || "",
+      categoria: producto.categoria || "",
+      categoriaSlug: producto.categoriaSlug || "",
+      precio: producto.precio ?? 0,
+      stock: producto.stock ?? 0,
+      imagen: producto.imagen || "",
+      descripcion: producto.descripcion || "",
+    };
 
     setFormData(datos);
     setDatosOriginales(datos);
@@ -94,43 +101,62 @@ const ListaAdmin = () => {
   };
 
   // Guardar producto
-  const handleSubmitForm = (e) => {
+  const handleSubmitForm = async (e) => {
     e.preventDefault();
 
-    const categoriaSeleccionada = categoriasData.find(
+    const categoriaSeleccionada = categorias.find(
       (categoria) => categoria.slug === formData.categoriaSlug
     );
 
     const productoData = {
       ...formData,
+      id: String(formData.id).trim().toUpperCase(),
       categoria: categoriaSeleccionada?.titulo || "",
       categoriaSlug: formData.categoriaSlug,
+      marca: String(formData.marca).trim(),
       precio: Number(formData.precio),
       stock: Number(formData.stock)
     };
 
-    if (esEdicion) {
-      editarProducto(idProductoEdicion, productoData);
+    setProcesando(true);
+    setErrorAccion("");
 
-      setMensajeConfirmacion(
-        `Producto "${productoData.nombre}" modificado correctamente.`
-      );
-    } else {
-      agregarProducto(productoData);
+    try {
+      if (esEdicion) {
+        await editarProducto(idProductoEdicion, productoData);
+        setMensajeConfirmacion(
+          `Producto "${productoData.nombre}" modificado correctamente.`
+        );
+      } else {
+        await agregarProducto(productoData);
+        setMensajeConfirmacion(
+          `Producto "${productoData.nombre}" añadido correctamente.`
+        );
+      }
 
-      setMensajeConfirmacion(
-        `Producto "${productoData.nombre}" añadido correctamente.`
+      setModalFormulario(false);
+      setFormData(estadoInicialFormulario);
+      setMostrarConfirmacion(true);
+    } catch (error) {
+      setErrorAccion(
+        error.response?.data?.error || "No se pudo guardar el producto."
       );
+    } finally {
+      setProcesando(false);
     }
-
-    setModalFormulario(false);
-    setFormData(estadoInicialFormulario);
-    setMostrarConfirmacion(true);
   };
 
-  // Eliminar producto
-  const handleEliminar = (id) => {
-    eliminarProducto(id);
+  const handleEliminar = async (id) => {
+    setErrorAccion("");
+    try {
+      await eliminarProducto(id);
+      return true;
+    } catch (error) {
+      setErrorAccion(
+        error.response?.data?.error || "No se pudo eliminar el producto."
+      );
+      return false;
+    }
   };
 
   // Cerrar confirmación
@@ -140,8 +166,8 @@ const ListaAdmin = () => {
   };
 
   const camposEditables = [
-  "nombre", "modelo", "categoriaSlug",
-  "precio", "stock", "imagen", "descripcion"
+    "id", "nombre", "marca", "modelo", "categoriaSlug",
+    "precio", "stock", "imagen", "descripcion"
   ];
 
   const hayCambios =
@@ -153,6 +179,11 @@ const ListaAdmin = () => {
 
   return (
     <div className="mt-4">
+      {errorAccion && (
+        <div className="alert alert-danger" role="alert">
+          {errorAccion}
+        </div>
+      )}
 
       {/* Tabla de productos */}
       <TablaProductos
@@ -172,6 +203,7 @@ const ListaAdmin = () => {
         onSubmit={handleSubmitForm}
         esEdicion={esEdicion}
         sinCambios={esEdicion && !hayCambios}
+        procesando={procesando}
       />
       )}
       

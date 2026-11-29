@@ -6,6 +6,9 @@ import { ProductProvider, useProductos } from "./ProductoContext";
 vi.mock("../services/api", () => ({
   default: {
     get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
     patch: vi.fn(),
   },
 }));
@@ -27,6 +30,51 @@ const AjustadorStock = () => {
         Aumentar stock
       </button>
       <p>Stock: {producto.stock}</p>
+    </>
+  );
+};
+
+const GestorProductos = () => {
+  const { productosTodos, agregarProducto, editarProducto, eliminarProducto } =
+    useProductos();
+
+  return (
+    <>
+      <button
+        onClick={() =>
+          agregarProducto({
+            id: "GTR2",
+            nombre: "Guitarra nueva",
+            categoria: "Guitarras",
+            categoriaSlug: "guitarras",
+            marca: "Marca",
+            modelo: "Modelo",
+            stock: 3,
+            precio: 100,
+            imagen: "/guitarra.png",
+          })
+        }
+      >
+        Crear
+      </button>
+      <button
+        onClick={() =>
+          editarProducto("GTR1", {
+            nombre: "Guitarra actualizada",
+            marca: "Marca",
+            modelo: "Modelo",
+            categoria: "Guitarras",
+            categoriaSlug: "guitarras",
+            stock: 4,
+            precio: 200,
+            imagen: "/guitarra.png",
+          })
+        }
+      >
+        Editar
+      </button>
+      <button onClick={() => eliminarProducto("GTR1")}>Eliminar</button>
+      <output>{JSON.stringify(productosTodos)}</output>
     </>
   );
 };
@@ -89,6 +137,61 @@ describe("ProductProvider", () => {
         { stock: 3 },
       );
       expect(screen.getByText("Stock: 3")).toBeInTheDocument();
+    });
+  });
+
+  it("persiste crear, editar y desactivar productos mediante la API", async () => {
+    api.get.mockResolvedValueOnce({
+      data: [{ id: "GTR1", nombre: "Guitarra", stock: 2 }],
+    });
+    api.post.mockResolvedValueOnce({
+      data: {
+        producto: {
+          id: "GTR2",
+          nombre: "Guitarra nueva",
+          categoria_slug: "guitarras",
+        },
+      },
+    });
+    api.put.mockResolvedValueOnce({
+      data: {
+        producto: {
+          id: "GTR1",
+          nombre: "Guitarra actualizada",
+          categoria_slug: "guitarras",
+        },
+      },
+    });
+    api.delete.mockResolvedValueOnce({ data: {} });
+
+    render(
+      <ProductProvider>
+        <GestorProductos />
+      </ProductProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Crear" }));
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        "/catalogo",
+        expect.objectContaining({ id: "GTR2", marca: "Marca" }),
+      );
+      expect(screen.getByText(/GTR2/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    await waitFor(() => {
+      expect(api.put).toHaveBeenCalledWith(
+        "/catalogo/GTR1",
+        expect.objectContaining({ nombre: "Guitarra actualizada" }),
+      );
+      expect(screen.getByText(/Guitarra actualizada/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
+    await waitFor(() => {
+      expect(api.delete).toHaveBeenCalledWith("/catalogo/GTR1");
+      expect(screen.queryByText(/Guitarra actualizada/)).not.toBeInTheDocument();
     });
   });
 });

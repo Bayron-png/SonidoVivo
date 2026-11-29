@@ -3,6 +3,11 @@ import api from "../services/api";
 
 const ProductContext = createContext();
 
+const normalizarProducto = (producto) => ({
+  ...producto,
+  categoriaSlug: producto.categoria_slug ?? producto.categoriaSlug,
+});
+
 export const ProductProvider = ({ children }) => {
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -20,12 +25,7 @@ export const ProductProvider = ({ children }) => {
         throw new Error("La API no devolvió una lista de productos");
       }
 
-      const productosNormalizados = data.map((producto) => ({
-        ...producto,
-        categoriaSlug: producto.categoria_slug,
-      }));
-
-      setProductos(productosNormalizados);
+      setProductos(data.map(normalizarProducto));
     } catch (error) {
       const esTimeout =
         error?.code === "ECONNABORTED" ||
@@ -48,39 +48,36 @@ export const ProductProvider = ({ children }) => {
   }, []);
 
 
-  // Agregar un nuevo producto al catálogo
-  const agregarProducto = (nuevoProducto) => {
-    const productoConId = {
-      ...nuevoProducto,
-      id: Date.now().toString(),
-      precio: Number(nuevoProducto.precio),
-      stock: Number(nuevoProducto.stock),
-    };
-    setProductos((prev) => [productoConId, ...prev]);
+  const agregarProducto = async (nuevoProducto) => {
+    const { data } = await api.post("/catalogo", nuevoProducto);
+    const productoCreado = normalizarProducto(data.producto);
+    setProductos((prev) => [...prev, productoCreado]);
+    return productoCreado;
   };
 
-  // Editar un producto existente
-  const editarProducto = (id, productoActualizado) => {
+  const editarProducto = async (id, productoActualizado) => {
+    const { data } = await api.put(
+      `/catalogo/${encodeURIComponent(id)}`,
+      productoActualizado,
+    );
+    const productoGuardado = normalizarProducto(data.producto);
     setProductos((prev) =>
       prev.map((p) =>
-        p.id === id
-          ? {
-            ...p,
-            ...productoActualizado,
-            precio: Number(productoActualizado.precio),
-            stock: Number(productoActualizado.stock),
-          }
+        String(p.id) === String(id) ? productoGuardado
           : p,
       ),
     );
+    return productoGuardado;
   };
 
-  // Persistir el ajuste en el backend antes de actualizar el estado local.
-  const eliminarProducto = (id) => {
-    setProductos((prev) => prev.filter((p) => p.id !== id));
+  const eliminarProducto = async (id) => {
+    await api.delete(`/catalogo/${encodeURIComponent(id)}`);
+    setProductos((prev) =>
+      prev.filter((producto) => String(producto.id) !== String(id)),
+    );
+    return true;
   };
 
-  // Eliminar un producto del catálogo
   const ajustarStock = async (id, cambio) => {
     const producto = productos.find(
       (item) => String(item.id) === String(id),

@@ -27,9 +27,9 @@ const TablaProductos = ({
     setProductoAEliminar(prod);
   };
 
-  const confirmarEliminacion = () => {
+  const confirmarEliminacion = async () => {
     if (productoAEliminar) {
-      onEliminar(productoAEliminar.id);
+      await onEliminar(productoAEliminar.id);
       setProductoAEliminar(null);
     }
   };
@@ -87,7 +87,7 @@ const TablaProductos = ({
       <VentanaConfirmacion
         mostrar={Boolean(productoAEliminar)}
         titulo="Confirmar Eliminación"
-        mensaje="¿Estás seguro de que deseas eliminar permanentemente este producto del catálogo?"
+        mensaje="¿Estás seguro de que deseas desactivar este producto del catálogo?"
         nombreItem={productoAEliminar?.nombre || productoAEliminar?.name}
         onCancelar={() => setProductoAEliminar(null)}
         onConfirmar={confirmarEliminacion}

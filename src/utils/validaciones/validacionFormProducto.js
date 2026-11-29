@@ -18,6 +18,19 @@ export const validarNombreProducto = (nombre) => {
   return "";
 };
 
+export const validarIdProducto = (id) => {
+  const errorObligatorio = validarObligatorio(id);
+  if (errorObligatorio) return errorObligatorio;
+  if (String(id).trim().length > 20) return "El ID no puede superar 20 caracteres";
+  return "";
+};
+
+export const validarMarca = (marca) => {
+  const errorObligatorio = validarObligatorio(marca);
+  if (errorObligatorio) return errorObligatorio;
+  return "";
+};
+
 export const validarModelo = (modelo) => {
   const errorObligatorio = validarObligatorio(modelo);
   if (errorObligatorio) return errorObligatorio;
@@ -49,7 +62,7 @@ export const validarStock = (stock) => {
 
 export const validarImagen = (url) => {
   const valor = String(url ?? "").trim();
-  if (!valor) return ""; // es opcional
+  if (!valor) return "La imagen es obligatoria";
 
   const esUrlCompleta = /^https?:\/\/\S+$/i.test(valor);
   const esRutaLocal = /^(\/|\.\/|\.\.\/)\S+$/.test(valor);
