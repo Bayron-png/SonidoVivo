@@ -242,12 +242,11 @@ El sistema brinda al cliente la posibilidad de ver el catálogo con precios, sto
         └── 📁context
             ├── AuthContext.jsx
             ├── CarritoContext.jsx
-            ├── MovimientosContext.jsx
+            ├── CategoriaContext.jsx
             ├── ProductoContext.jsx
         └── 📁data
-            ├── categoriasData.js
+            ├── imagenesCategorias.js
             ├── eventosData.js
-            ├── productosData.js
         └── 📁hooks
             ├── ScrollToTop.jsx
             ├── useCatalogo.jsx
@@ -280,8 +279,10 @@ El sistema brinda al cliente la posibilidad de ver el catálogo con precios, sto
         └── 📁routes
             ├── RutaProtegida.jsx
         └── 📁services
-            ├── productService.jsx
-            ├── productService.test.jsx
+            ├── api.js
+            ├── auth.js
+            ├── pedidos.js
+            ├── usuarios.js
         └── 📁utils
             └── 📁validaciones
                 ├── validacionApellido.js
