@@ -1,17 +1,23 @@
 import useGestionCategorias from "../../hooks/admin/useGestionCategorias";
 import TituloRedondeado from "../atoms/TituloRedondeado";
 import Descripcion from "../atoms/Descripcion";
-import FormularioCategoria from "../organisms/admin/FormularioCategoria";
 import TablaCategorias from "../organisms/admin/TablaCategorias";
+import { useProductos } from "../../context/ProductoContext";
 
 const AdminCategoriasTemplate = () => {
   const gestion = useGestionCategorias();
+  const { cargarProductos } = useProductos();
 
   return (
     <div>
       <div className="mb-4">
-        <TituloRedondeado texto="Gestión de categorías" />
-        <Descripcion texto="Crea, modifica y administra las categorías del catálogo." />
+        <TituloRedondeado texto="Categorías del catálogo" />
+        <Descripcion texto="Categorías presentes en los productos del catálogo." />
+      </div>
+
+      <div className="alert alert-info" role="status">
+        Las categorías se obtienen de los productos. La API actual no permite
+        crearlas, editarlas ni eliminarlas.
       </div>
 
       <div className="card shadow-sm border-0 mb-4">
@@ -21,30 +27,30 @@ const AdminCategoriasTemplate = () => {
         </div>
       </div>
 
-      <div className="row g-4">
-        <div className="col-12 col-lg-4">
-          <FormularioCategoria
-            formulario={gestion.formulario}
-            categoriaEditando={gestion.categoriaEditando}
-            manejarCambio={gestion.manejarCambio}
-            manejarEnvio={gestion.manejarEnvio}
-            limpiarFormulario={gestion.limpiarFormulario}
-          />
-        </div>
+      {gestion.cargando && (
+        <p role="status">Cargando categorías desde el catálogo...</p>
+      )}
 
-        <div className="col-12 col-lg-8">
-          <TablaCategorias
-            categoriasFiltradas={gestion.categoriasFiltradas}
-            busqueda={gestion.busqueda}
-            setBusqueda={gestion.setBusqueda}
-            prepararEdicion={gestion.prepararEdicion}
-            solicitarEliminacion={gestion.solicitarEliminacion}
-            categoriaPorEliminar={gestion.categoriaPorEliminar}
-            cancelarEliminacion={gestion.cancelarEliminacion}
-            confirmarEliminacion={gestion.confirmarEliminacion}
-          />
+      {gestion.error && (
+        <div className="alert alert-danger" role="alert">
+          <p>{gestion.error}</p>
+          <button
+            type="button"
+            className="btn btn-outline-danger"
+            onClick={cargarProductos}
+          >
+            Reintentar
+          </button>
         </div>
-      </div>
+      )}
+
+      {!gestion.cargando && !gestion.error && (
+        <TablaCategorias
+          categoriasFiltradas={gestion.categoriasFiltradas}
+          busqueda={gestion.busqueda}
+          setBusqueda={gestion.setBusqueda}
+        />
+      )}
     </div>
   );
 };

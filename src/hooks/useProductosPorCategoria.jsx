@@ -1,12 +1,13 @@
 import { useParams } from "react-router-dom";
 import { useProductos } from "../context/ProductoContext";
-import categoriasData from "../data/categoriasData";
+import { useCategorias } from "../context/CategoriaContext";
 
 export const useProductosPorCategoria = () => {
   const { slug } = useParams();
   const { productos } = useProductos();
+  const { categorias } = useCategorias();
 
-  const categoriaActual = categoriasData.find(
+  const categoriaActual = categorias.find(
     (cat) => cat.slug === slug
   );
 

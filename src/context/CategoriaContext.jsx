@@ -1,54 +1,39 @@
 
-import { createContext, useContext, useState } from "react";
-import categoriasData from "../data/categoriasData";
+import { createContext, useContext, useMemo } from "react";
+import { useProductos } from "./ProductoContext";
+import imagenesCategorias from "../data/imagenesCategorias";
 
 const CategoriasContext = createContext();
 
 export const CategoriasProvider = ({ children }) => {
-  const [categorias, setCategorias] = useState(categoriasData);
-
-  // Agregar una nueva categoría
-  const agregarCategoria = (nuevaCategoria) => {
-    const categoriaConId = {
-      ...nuevaCategoria,
-      id: Date.now().toString(),
-    };
-
-    setCategorias((prev) => [categoriaConId, ...prev]);
-  };
-
-  // Editar una categoría existente
-  const editarCategoria = (id, categoriaActualizada) => {
-    setCategorias((prev) =>
-      prev.map((categoria) =>
-        String(categoria.id) === String(id)
-          ? {
-              ...categoria,
-              ...categoriaActualizada,
-              id: categoria.id,
-            }
-          : categoria,
+  const { productosTodos, cargando, error } = useProductos();
+  const categorias = useMemo(
+    () =>
+      Array.from(
+        new Map(
+          productosTodos
+            .filter((producto) => producto.categoriaSlug && producto.categoria)
+            .map((producto) => [
+              producto.categoriaSlug,
+              {
+                id: producto.categoriaSlug,
+                titulo: producto.categoria,
+                slug: producto.categoriaSlug,
+                src: imagenesCategorias[producto.categoriaSlug],
+              },
+            ]),
+        ).values(),
       ),
-    );
-  };
-
-  // Eliminar una categoría
-  const eliminarCategoria = (id) => {
-    setCategorias((prev) =>
-      prev.filter(
-        (categoria) => String(categoria.id) !== String(id),
-      ),
-    );
-  };
+    [productosTodos],
+  );
 
   return (
     <CategoriasContext.Provider
       value={{
         categorias,
         totalCategorias: categorias.length,
-        agregarCategoria,
-        editarCategoria,
-        eliminarCategoria,
+        cargando,
+        error,
       }}
     >
       {children}
