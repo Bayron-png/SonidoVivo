@@ -1,6 +1,7 @@
 import Header from "../organisms/Header";
 import Footer from "../organisms/Footer";
 import ListaCarrito from "../organisms/carrito/ListaCarrito";
+import MapaUbicacion from "../organisms/carrito/MapaUbicacion";
 import BotonVolver from "../atoms/botones/BotonVolver";
 import TituloRedondeado from "../atoms/TituloRedondeado";
 
@@ -24,6 +25,7 @@ const CarritoTemplate = ({
           pedidoCreado={pedidoCreado}
           onConfirmarPedido={onConfirmarPedido}
         />
+        <MapaUbicacion />
       </main>
       <Footer />
     </div>
