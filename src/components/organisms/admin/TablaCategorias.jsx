@@ -5,6 +5,9 @@ const TablaCategorias = ({
   categoriasFiltradas,
   busqueda,
   setBusqueda,
+  onEditar,
+  onEliminar,
+  procesando,
 }) => {
   return (
     <div className="card shadow-sm border-0">
@@ -27,6 +30,7 @@ const TablaCategorias = ({
                 <th>Imagen</th>
                 <th>Nombre</th>
                 <th>Slug</th>
+                <th scope="col">Acciones</th>
               </tr>
             </thead>
 
@@ -53,12 +57,32 @@ const TablaCategorias = ({
                   <td>
                     <code>{categoria.slug}</code>
                   </td>
+                  <td>
+                    <div className="d-flex gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary"
+                        onClick={() => onEditar(categoria)}
+                        disabled={procesando}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => onEliminar(categoria)}
+                        disabled={procesando}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
 
               {categoriasFiltradas.length === 0 && (
                 <tr>
-                  <td colSpan="3" className="text-center py-4 text-muted">
+                  <td colSpan="4" className="text-center py-4 text-muted">
                     No se encontraron categorías.
                   </td>
                 </tr>

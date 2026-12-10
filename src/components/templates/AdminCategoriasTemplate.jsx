@@ -2,23 +2,37 @@ import useGestionCategorias from "../../hooks/admin/useGestionCategorias";
 import TituloRedondeado from "../atoms/TituloRedondeado";
 import Descripcion from "../atoms/Descripcion";
 import TablaCategorias from "../organisms/admin/TablaCategorias";
-import { useProductos } from "../../context/ProductoContext";
+import FormularioCategoria from "../organisms/admin/FormularioCategoria";
 
 const AdminCategoriasTemplate = () => {
   const gestion = useGestionCategorias();
-  const { cargarProductos } = useProductos();
 
   return (
     <div>
       <div className="mb-4">
         <TituloRedondeado texto="Categorías del catálogo" />
-        <Descripcion texto="Categorías presentes en los productos del catálogo." />
+        <Descripcion texto="Administra las categorías disponibles en el catálogo." />
       </div>
 
-      <div className="alert alert-info" role="status">
-        Las categorías se obtienen de los productos. La API actual no permite
-        crearlas, editarlas ni eliminarlas.
-      </div>
+      <FormularioCategoria
+        key={gestion.categoriaEditando?.id ?? "nueva-categoria"}
+        categoriaEditando={gestion.categoriaEditando}
+        onGuardar={gestion.guardarCategoria}
+        onCancelar={gestion.cancelarEdicion}
+        procesando={gestion.procesando}
+      />
+
+      {gestion.errorOperacion && (
+        <div className="alert alert-danger" role="alert">
+          {gestion.errorOperacion}
+        </div>
+      )}
+
+      {gestion.mensaje && (
+        <div className="alert alert-success" role="status">
+          {gestion.mensaje}
+        </div>
+      )}
 
       <div className="card shadow-sm border-0 mb-4">
         <div className="card-body py-3 px-4">
@@ -28,7 +42,7 @@ const AdminCategoriasTemplate = () => {
       </div>
 
       {gestion.cargando && (
-        <p role="status">Cargando categorías desde el catálogo...</p>
+        <p role="status">Cargando categorías...</p>
       )}
 
       {gestion.error && (
@@ -37,7 +51,7 @@ const AdminCategoriasTemplate = () => {
           <button
             type="button"
             className="btn btn-outline-danger"
-            onClick={cargarProductos}
+            onClick={gestion.cargarCategorias}
           >
             Reintentar
           </button>
@@ -49,6 +63,9 @@ const AdminCategoriasTemplate = () => {
           categoriasFiltradas={gestion.categoriasFiltradas}
           busqueda={gestion.busqueda}
           setBusqueda={gestion.setBusqueda}
+          onEditar={gestion.iniciarEdicion}
+          onEliminar={gestion.borrarCategoria}
+          procesando={gestion.procesando}
         />
       )}
     </div>

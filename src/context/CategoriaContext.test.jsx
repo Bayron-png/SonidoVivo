@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import api from "../services/api";
-import ProductProvider from "./ProductoContext";
 import CategoriasProvider, { useCategorias } from "./CategoriaContext";
 
 vi.mock("../services/api", () => ({
   default: {
     get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
   },
 }));
 
@@ -15,42 +17,65 @@ const ListaCategorias = () => {
   return <p>{categorias.map((categoria) => categoria.titulo).join(", ")}</p>;
 };
 
+const AccionesCategorias = () => {
+  const { crearCategoria, editarCategoria, eliminarCategoria } = useCategorias();
+
+  return (
+    <>
+      <button onClick={() => crearCategoria({ nombre: "Teclados", slug: "teclados" })}>
+        Crear
+      </button>
+      <button onClick={() => editarCategoria(3, { nombre: "Pianos", slug: "pianos" })}>
+        Editar
+      </button>
+      <button onClick={() => eliminarCategoria(3)}>Eliminar</button>
+    </>
+  );
+};
+
+const renderCategorias = (children) =>
+  render(<CategoriasProvider>{children}</CategoriasProvider>);
+
 describe("CategoriasProvider", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    api.get.mockResolvedValue({ data: [] });
   });
 
-  it("deriva las categorías de los productos devueltos por el backend", async () => {
+  it("carga y normaliza las categorías devueltas por la API", async () => {
     api.get.mockResolvedValueOnce({
       data: [
         {
-          id: "GE001",
-          nombre: "Guitarra",
-          categoria: "Guitarras Eléctricas",
-          categoria_slug: "guitarras-electricas",
-        },
-        {
-          id: "GE002",
-          nombre: "Otra guitarra",
-          categoria: "Guitarras Eléctricas",
-          categoria_slug: "guitarras-electricas",
+          id: 1,
+          nombre: "Guitarras Eléctricas",
+          slug: "guitarras-electricas",
         },
       ],
     });
 
-    render(
-      <ProductProvider>
-        <CategoriasProvider>
-          <ListaCategorias />
-        </CategoriasProvider>
-      </ProductProvider>,
-    );
+    renderCategorias(<ListaCategorias />);
+
+    expect(await screen.findByText("Guitarras Eléctricas")).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith("/categorias");
+  });
+
+  it("envía las operaciones CRUD a sus endpoints de categorías", async () => {
+    renderCategorias(<AccionesCategorias />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Crear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Guitarras Eléctricas"),
-      ).toBeInTheDocument();
+      expect(api.post).toHaveBeenCalledWith("/categorias", {
+        nombre: "Teclados",
+        slug: "teclados",
+      });
+      expect(api.put).toHaveBeenCalledWith("/categorias/3", {
+        nombre: "Pianos",
+        slug: "pianos",
+      });
+      expect(api.delete).toHaveBeenCalledWith("/categorias/3");
     });
-    expect(screen.getByText("Guitarras Eléctricas").textContent).not.toContain(",");
   });
 });
