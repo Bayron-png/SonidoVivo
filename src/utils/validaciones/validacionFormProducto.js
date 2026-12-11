@@ -45,12 +45,18 @@ export const validarCategoria = (categoriaSlug) => {
 
 // String(...) porque el valor puede llegar como número (al editar un producto)
 // o como texto (al escribir en el input).
+
 export const validarPrecio = (precio) => {
   const texto = String(precio ?? "").trim();
   if (texto === "") return "El precio es obligatorio";
-  if (Number(texto) < 0) return "El precio no puede ser negativo";
+  const numero = Number(texto);
+  if (!Number.isFinite(numero))
+    return "El precio debe ser un número válido";
+  if (numero < 0)
+    return "El precio no puede ser negativo";
   return "";
 };
+
 
 export const validarStock = (stock) => {
   const texto = String(stock ?? "").trim();
