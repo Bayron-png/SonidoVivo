@@ -101,10 +101,16 @@ export default defineConfig(({ mode }) => {
       setupFiles: './src/setupTests.js',
       coverage: {
         provider: 'v8',
+        reporter: ['text', 'html'],
         include: [
-          'src/utils/**',
-          'src/components/**',
-          'src/services/**'
+          'src/**/*.{js,jsx}'
+        ],
+        exclude: [
+          'src/**/*.test.{js,jsx}',
+          'src/**/*.spec.{js,jsx}',
+          'src/setupTests.js',
+          'src/main.jsx',
+          'src/data/**'
         ],
       },
     },
