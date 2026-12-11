@@ -1,20 +1,20 @@
+
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import ProductosLista from "./ProductosLista";
 
-// Función Simulada
 const { agregarAlCarritoMock } = vi.hoisted(() => ({
-  agregarAlCarritoMock: vi.fn(), // Registra cuantas veces se llama y que parámetros recibe
+  agregarAlCarritoMock: vi.fn(),
 }));
 
 const { productosMock } = vi.hoisted(() => ({
-  // Simular el producto de prueba
   productosMock: [
     {
       id: "GA005",
       nombre: "Guitarra 3/4 Niños",
       categoria: "Guitarras Acústicas",
+      categoriaSlug: "guitarras-acusticas",
       marca: "Yamaha",
       modelo: "JR1",
       stock: 6,
@@ -25,7 +25,6 @@ const { productosMock } = vi.hoisted(() => ({
   ],
 }));
 
-// Simular contexto de productos y carrito
 vi.mock("../../../context/ProductoContext", () => ({
   useProductos: () => ({
     productos: productosMock,
@@ -35,27 +34,59 @@ vi.mock("../../../context/ProductoContext", () => ({
 vi.mock("../../../context/CarritoContext", () => ({
   useCart: () => ({
     agregarAlCarrito: agregarAlCarritoMock,
+    obtenerStockDisponible: (productoId) =>
+      productosMock.find((p) => p.id === productoId)?.stock ?? 0,
   }),
 }));
 
 describe("Pruebas del componente ProductosLista", () => {
-  it("1. Muestra los productos recibidos", () => {
+  it("Muestra los productos recibidos", () => {
     render(
       <MemoryRouter>
         <ProductosLista />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Guitarra 3/4 Niños")).toBeInTheDocument();
+    expect(
+      screen.getByText("Guitarra 3/4 Niños"),
+    ).toBeInTheDocument();
   });
 
-  it("Prueba de demostración: Producto inexistente", () => {
+  it("No muestra un producto inexistente", () => {
     render(
       <MemoryRouter>
         <ProductosLista />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Guitarra 3/4 Niños")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Producto inexistente"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Muestra un mensaje cuando no hay productos", () => {
+    render(
+      <MemoryRouter>
+        <ProductosLista productos={[]} />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText(
+        "No se encontraron productos con la búsqueda y los filtros seleccionados.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("Muestra el stock disponible del producto", () => {
+    render(
+      <MemoryRouter>
+        <ProductosLista />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText("Stock disponible: 6"),
+    ).toBeInTheDocument();
   });
 });
