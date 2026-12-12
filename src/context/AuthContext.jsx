@@ -84,6 +84,26 @@ function AuthProvider({ children }) {
   };
 
   useEffect(() => {
+    const manejarSesionExpirada = () => {
+      sessionStorage.removeItem(SESION_KEY);
+      setSesion(null);
+    };
+
+    window.addEventListener(
+      "sesion-expirada",
+      manejarSesionExpirada
+    );
+
+    return () => {
+      window.removeEventListener(
+        "sesion-expirada",
+        manejarSesionExpirada
+      );
+    };
+  }, []);
+
+
+  useEffect(() => {
     if (!sesion) return;
 
     const tiempoRestante =

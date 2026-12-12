@@ -372,4 +372,63 @@ describe("AuthContext", () => {
             sessionStorage.getItem(SESION_KEY),
         ).toBeNull();
     });
+
+
+    it("Cierra la sesión al recibir el evento sesion-expirada", () => {
+        guardarSesion();
+
+        const { result } = renderAuth();
+
+        expect(result.current.usuario).not.toBeNull();
+
+        act(() => {
+            window.dispatchEvent(
+                new Event("sesion-expirada"),
+            );
+        });
+
+        expect(result.current.usuario).toBeNull();
+
+        expect(
+            sessionStorage.getItem(SESION_KEY),
+        ).toBeNull();
+    });
+
+    it("Elimina el listener de sesion-expirada al desmontar el contexto", () => {
+        const agregarListener = vi.spyOn(
+            window,
+            "addEventListener",
+        );
+
+        const eliminarListener = vi.spyOn(
+            window,
+            "removeEventListener",
+        );
+
+        try {
+            guardarSesion();
+
+            const { unmount } = renderAuth();
+
+            const registro = agregarListener.mock.calls.find(
+                ([evento]) => evento === "sesion-expirada",
+            );
+
+            expect(registro).toBeDefined();
+
+            const manejador = registro[1];
+
+            unmount();
+
+            expect(eliminarListener).toHaveBeenCalledWith(
+                "sesion-expirada",
+                manejador,
+            );
+        } finally {
+            agregarListener.mockRestore();
+            eliminarListener.mockRestore();
+        }
+    });
+
+
 });

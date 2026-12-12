@@ -216,3 +216,232 @@ describe("Interceptor de autenticación de Axios", () => {
         ).toBe(false);
     });
 });
+
+
+describe("Interceptor de respuesta de Axios", () => {
+    let eventoMock;
+
+    const adapterError = (status) =>
+        vi.fn(async (config) => {
+            throw Object.assign(new Error(`HTTP ${status}`), {
+                config,
+                response: {
+                    status,
+                    data: {
+                        error: `Error HTTP ${status}`,
+                    },
+                    config,
+                },
+            });
+        });
+
+    beforeEach(() => {
+        sessionStorage.clear();
+        vi.clearAllMocks();
+
+        guardarSesion("token-de-prueba");
+
+        eventoMock = vi.fn();
+
+        window.addEventListener(
+            "sesion-expirada",
+            eventoMock,
+        );
+    });
+
+    afterEach(() => {
+        window.removeEventListener(
+            "sesion-expirada",
+            eventoMock,
+        );
+
+        sessionStorage.clear();
+    });
+
+    it("Elimina la sesión cuando el servidor rechaza el JWT con un 401", async () => {
+        await expect(
+            api.get("/usuarios", {
+                adapter: adapterError(401),
+            }),
+        ).rejects.toMatchObject({
+            response: { status: 401 },
+        });
+
+        expect(
+            sessionStorage.getItem(SESION_KEY),
+        ).toBeNull();
+    });
+
+    it("Emite el evento sesion-expirada ante un 401 autenticado", async () => {
+        await expect(
+            api.get("/usuarios", {
+                adapter: adapterError(401),
+            }),
+        ).rejects.toThrow("HTTP 401");
+
+        expect(eventoMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("Conserva la sesión cuando el login devuelve un 401", async () => {
+        const sesionAnterior =
+            sessionStorage.getItem(SESION_KEY);
+
+        await expect(
+            api.post(
+                "/auth/login",
+                {
+                    correo: "cliente@example.com",
+                    password: "Incorrecta",
+                },
+                {
+                    adapter: adapterError(401),
+                },
+            ),
+        ).rejects.toThrow("HTTP 401");
+
+        expect(
+            sessionStorage.getItem(SESION_KEY),
+        ).toBe(sesionAnterior);
+
+        expect(eventoMock).not.toHaveBeenCalled();
+    });
+
+    it("Conserva la sesión cuando el registro devuelve un 401", async () => {
+        const sesionAnterior =
+            sessionStorage.getItem(SESION_KEY);
+
+        await expect(
+            api.post(
+                "/auth/register",
+                {},
+                {
+                    adapter: adapterError(401),
+                },
+            ),
+        ).rejects.toThrow("HTTP 401");
+
+        expect(
+            sessionStorage.getItem(SESION_KEY),
+        ).toBe(sesionAnterior);
+
+        expect(eventoMock).not.toHaveBeenCalled();
+    });
+
+    it("No emite el evento ante un 401 sin token", async () => {
+        sessionStorage.removeItem(SESION_KEY);
+
+        await expect(
+            api.get("/usuarios", {
+                adapter: adapterError(401),
+            }),
+        ).rejects.toThrow("HTTP 401");
+
+        expect(eventoMock).not.toHaveBeenCalled();
+
+        expect(
+            sessionStorage.getItem(SESION_KEY),
+        ).toBeNull();
+    });
+
+    it("Conserva una sesión nueva ante el 401 de una petición anterior", async () => {
+        const adapterAnterior = async (config) => {
+            expect(config.headers.get("Authorization")).toBe(
+                "Bearer token-de-prueba",
+            );
+
+            guardarSesion("token-nuevo");
+
+            throw Object.assign(new Error("HTTP 401"), {
+                config,
+                response: {
+                    status: 401,
+                    config,
+                },
+            });
+        };
+
+        await expect(
+            api.get("/usuarios", {
+                adapter: adapterAnterior,
+            }),
+        ).rejects.toThrow("HTTP 401");
+
+        const sesion = JSON.parse(
+            sessionStorage.getItem(SESION_KEY),
+        );
+
+        expect(sesion.token).toBe("token-nuevo");
+        expect(eventoMock).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 403, 404, 409, 500])(
+        "Conserva la sesión ante un error HTTP %s",
+        async (status) => {
+            const sesionAnterior =
+                sessionStorage.getItem(SESION_KEY);
+
+            await expect(
+                api.get("/usuarios", {
+                    adapter: adapterError(status),
+                }),
+            ).rejects.toMatchObject({
+                response: { status },
+            });
+
+            expect(
+                sessionStorage.getItem(SESION_KEY),
+            ).toBe(sesionAnterior);
+
+            expect(eventoMock).not.toHaveBeenCalled();
+        },
+    );
+
+    it("Conserva la sesión ante un error de conexión", async () => {
+        const sesionAnterior =
+            sessionStorage.getItem(SESION_KEY);
+
+        const adapter = async (config) => {
+            throw Object.assign(
+                new Error("Network Error"),
+                { config },
+            );
+        };
+
+        await expect(
+            api.get("/usuarios", { adapter }),
+        ).rejects.toThrow("Network Error");
+
+        expect(
+            sessionStorage.getItem(SESION_KEY),
+        ).toBe(sesionAnterior);
+
+        expect(eventoMock).not.toHaveBeenCalled();
+    });
+
+    it("Elimina una sesión corrupta durante el procesamiento de un 401", async () => {
+        const adapter = async (config) => {
+            sessionStorage.setItem(
+                SESION_KEY,
+                "JSON inválido",
+            );
+
+            throw Object.assign(new Error("HTTP 401"), {
+                config,
+                response: {
+                    status: 401,
+                    config,
+                },
+            });
+        };
+
+        await expect(
+            api.get("/usuarios", { adapter }),
+        ).rejects.toThrow("HTTP 401");
+
+        expect(
+            sessionStorage.getItem(SESION_KEY),
+        ).toBeNull();
+
+        expect(eventoMock).toHaveBeenCalledTimes(1);
+    });
+});
