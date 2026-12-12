@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useState } from "react";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
+
 import api, { SESION_KEY } from "../services/api";
 
 const AuthContext = createContext(null);
@@ -44,7 +53,27 @@ const recuperarSesion = () => {
 function AuthProvider({ children }) {
   const [sesion, setSesion] = useState(recuperarSesion);
 
-  const usuario = sesion?.usuario ?? null;
+  const [verificandoSesion, setVerificandoSesion] =
+    useState(() => Boolean(sesion));
+
+  const [errorSesion, setErrorSesion] = useState("");
+
+  const versionSesion = useRef(0);
+
+  const usuario =
+    verificandoSesion || errorSesion
+      ? null
+      : sesion?.usuario ?? null;
+
+  const cerrarSesion = useCallback(() => {
+    versionSesion.current += 1;
+
+    sessionStorage.removeItem(SESION_KEY);
+
+    setSesion(null);
+    setVerificandoSesion(false);
+    setErrorSesion("");
+  }, []);
 
   const iniciarSesion = async (correo, password) => {
     const { data } = await api.post("/auth/login", {
@@ -60,6 +89,8 @@ function AuthProvider({ children }) {
       throw new Error("Respuesta de autenticación inválida");
     }
 
+    versionSesion.current += 1;
+
     const nuevaSesion = {
       token: data.token,
       usuario: {
@@ -74,19 +105,86 @@ function AuthProvider({ children }) {
     );
 
     setSesion(nuevaSesion);
+    setVerificandoSesion(false);
+    setErrorSesion("");
 
     return nuevaSesion.usuario;
   };
 
-  const cerrarSesion = () => {
-    sessionStorage.removeItem(SESION_KEY);
-    setSesion(null);
-  };
+  const revalidarSesion = useCallback(async () => {
+    const sesionActual = recuperarSesion();
+
+    if (!sesionActual) {
+      cerrarSesion();
+      return false;
+    }
+
+    const version = ++versionSesion.current;
+
+    setVerificandoSesion(true);
+    setErrorSesion("");
+
+    try {
+      const { data } = await api.get("/auth/me");
+
+      if (version !== versionSesion.current) {
+        return false;
+      }
+
+      if (obtenerExpiracion(sesionActual.token) <= Date.now()) {
+        cerrarSesion();
+        return false;
+      }
+
+      if (
+        !data.usuario?.id ||
+        typeof data.usuario?.rol !== "string" ||
+        !data.usuario.rol.trim()
+      ) {
+        cerrarSesion();
+        return false;
+      }
+
+      const sesionActualizada = {
+        token: sesionActual.token,
+        usuario: {
+          ...data.usuario,
+          rol: data.usuario.rol.toLowerCase(),
+        },
+      };
+
+      sessionStorage.setItem(
+        SESION_KEY,
+        JSON.stringify(sesionActualizada)
+      );
+
+      setSesion(sesionActualizada);
+
+      return true;
+    } catch (error) {
+      if (version !== versionSesion.current) {
+        return false;
+      }
+
+      if (error.response?.status === 401) {
+        cerrarSesion();
+      } else {
+        setErrorSesion(
+          "No se pudo verificar la sesión. Intenta nuevamente."
+        );
+      }
+
+      return false;
+    } finally {
+      if (version === versionSesion.current) {
+        setVerificandoSesion(false);
+      }
+    }
+  }, [cerrarSesion]);
 
   useEffect(() => {
     const manejarSesionExpirada = () => {
-      sessionStorage.removeItem(SESION_KEY);
-      setSesion(null);
+      cerrarSesion();
     };
 
     window.addEventListener(
@@ -100,8 +198,17 @@ function AuthProvider({ children }) {
         manejarSesionExpirada
       );
     };
-  }, []);
+  }, [cerrarSesion]);
 
+  useEffect(() => {
+    if (recuperarSesion()) {
+      void revalidarSesion();
+    }
+
+    return () => {
+      versionSesion.current += 1;
+    };
+  }, [revalidarSesion]);
 
   useEffect(() => {
     if (!sesion) return;
@@ -110,22 +217,27 @@ function AuthProvider({ children }) {
       obtenerExpiracion(sesion.token) - Date.now();
 
     if (tiempoRestante <= 0) {
-      sessionStorage.removeItem(SESION_KEY);
-      setSesion(null);
+      cerrarSesion();
       return;
     }
 
     const temporizador = setTimeout(() => {
-      sessionStorage.removeItem(SESION_KEY);
-      setSesion(null);
+      cerrarSesion();
     }, tiempoRestante);
 
     return () => clearTimeout(temporizador);
-  }, [sesion]);
+  }, [sesion, cerrarSesion]);
 
   return (
     <AuthContext.Provider
-      value={{ usuario, iniciarSesion, cerrarSesion }}
+      value={{
+        usuario,
+        iniciarSesion,
+        cerrarSesion,
+        verificandoSesion,
+        errorSesion,
+        revalidarSesion,
+      }}
     >
       {children}
     </AuthContext.Provider>
