@@ -19,6 +19,7 @@
 ## Material Complementario
 - [Documentación SonidoVivo](https://drive.google.com/drive/u/1/folders/1b014J50vcaebGabFsGWECAWnKcy4iPn6)
 - [Video Presentación](https://enlacevideo.com)
+- [Tablero de Trello](https://trello.com/b/huyWCOKN)
 
 ## Contexto del Caso
 Sonido Vivo es una tienda de instrumentos musicales que actualmente es atendida solo por su dueño y dos vendedores.
