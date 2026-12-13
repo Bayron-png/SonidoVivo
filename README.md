@@ -16,6 +16,10 @@
 
 **Repositorio Backend:** [Sonido Vivo - Backend](https://github.com/Bayron-png/SonidoVivo-Backend)
 
+## Material Complementario
+- [Documentación SonidoVivo](https://drive.google.com/drive/u/1/folders/1b014J50vcaebGabFsGWECAWnKcy4iPn6)
+- [Video Presentación](https://enlacevideo.com)
+
 ## Contexto del Caso
 Sonido Vivo es una tienda de instrumentos musicales que actualmente es atendida solo por su dueño y dos vendedores.
 Se ofrece un amplio catálogo de instrumentos y accesorios, pero últimamente se reciben muchos pedidos por WhatsApp e Instagram, saturando al personal.
@@ -366,11 +370,6 @@ El frontend se conecta al backend mediante la API. En la raíz del proyecto se d
 
 - **Passed:** la prueba se ejecutó y cumplió las condiciones esperadas.
 - **Failed:** la prueba no cumplió una de las condiciones esperadas o se produjo un error durante su ejecución.
-
-
-## Material Complementario
-- [Drive SonidoVivo](https://drive.google.com/drive/folders/12_GrU2BjxDYlcv_tYToIAlKlEODdBjeE?usp=drive_link)
-- [Tablero de Trello](https://trello.com/b/huyWCOKN)
 
 ## Bitácora (Registro)
 |Fecha     |Nombre | Acción|
