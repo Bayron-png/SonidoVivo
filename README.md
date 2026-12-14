@@ -18,7 +18,7 @@
 
 ## Material Complementario
 - [Documentación del Proyecto](https://drive.google.com/drive/u/1/folders/1b014J50vcaebGabFsGWECAWnKcy4iPn6)
-- [Video de Presentación EFT](https://enlacevideo.com)
+- [Video de Presentación EFT (Bayron Urrutia)](https://drive.google.com/file/d/1RXiEL61hUgCmDfJFzos_5zXTGsOwv6oe/view?usp=drive_link)
 - [Tablero de Trello](https://trello.com/b/huyWCOKN)
 
 ## Contexto del Caso
