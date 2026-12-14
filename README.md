@@ -17,8 +17,8 @@
 **Repositorio Backend:** [Sonido Vivo - Backend](https://github.com/Bayron-png/SonidoVivo-Backend)
 
 ## Material Complementario
-- [Documentación SonidoVivo](https://drive.google.com/drive/u/1/folders/1b014J50vcaebGabFsGWECAWnKcy4iPn6)
-- [Video Presentación](https://enlacevideo.com)
+- [Documentación del Proyecto](https://drive.google.com/drive/u/1/folders/1b014J50vcaebGabFsGWECAWnKcy4iPn6)
+- [Video de Presentación EFT](https://enlacevideo.com)
 - [Tablero de Trello](https://trello.com/b/huyWCOKN)
 
 ## Contexto del Caso
